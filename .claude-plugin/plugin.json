@@ -1,6 +1,6 @@
 {
   "name": "explain-everything",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Hover commands, flags and code in Claude's replies for a mini man-page; More asks AI and saves the answer",
   "types": "./types/index.d.ts",
   "license": "MIT",
