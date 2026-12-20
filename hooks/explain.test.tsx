@@ -79,3 +79,22 @@ test('hover cards come from man; More asks the AI and saves', async ($, on) => {
   expect(saved['ai:flag:ls:-la']).toBe('Long list, hidden files too.')
   await ui.unmount()
 })
+
+test('on desktop a Bash row gets in-flow cards (not floating, so never cut off)', async ($, on) => {
+  on('process.run', (_, e) => {
+    const argv = (e as { argv: string[] }).argv
+    const isLs = argv[0] === 'man' && argv[3] === 'ls'
+    return { value: { exitCode: isLs ? 0 : 1, stdout: isLs ? LS_MAN : '', stderr: '', isStdoutTruncated: false, isStderrTruncated: false } }
+  })
+  const ui = await $.ui.mount({
+    plugin: 'explain-everything',
+    component: 'ToolUse',
+    surface: 'desktop',
+    props: { tool_use_id: 't1', tool: 'Bash', input: { command: 'ls -la' }, isRunning: false, isErrored: false, isInterrupted: false },
+  })
+  const card = await ui.find({ type: 'Text', text: /list directory contents/ })
+  expect(card?.text).toContain('man')
+  const tree = JSON.stringify(await ui.find({ type: 'Box', text: /list directory contents/ }))
+  expect(tree.includes('"absolute"')).toBe(false)
+  await ui.unmount()
+})

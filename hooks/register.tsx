@@ -162,6 +162,10 @@ type Place = {
   below: number // rows the container holds under the code (footer)
   cols: number // terminal width
   prefix: string
+  // Draw cards in the flow (they push what is under them down) instead of
+  // floating. For surfaces that cut off anything outside the element, like
+  // the desktop app: the line grows to fit the whole card.
+  inline?: boolean
 }
 
 // Draws lines of tokens, and separately the hover cards for them.
@@ -247,6 +251,29 @@ function drawLines(ui: Ui, lines: Line[], known: Known, o: Place): { rows: Rende
         ))}
       </Box>
     )
+    if (o.inline) {
+      return (
+        <Box
+          display="none"
+          hover={{ scope, display: 'flex' }}
+          flexDirection="column"
+          borderStyle="round"
+          borderColor="suggestion"
+          paddingX={1}
+        >
+          <Text>
+            <Text bold>{clip(s.t.text, 40)}</Text>
+            <Text dimColor> · {LABELS[s.t.kind] ?? s.t.kind}</Text>
+          </Text>
+          {s.entries.map(en => (
+            <Text>
+              {clip(en.text, 420)}
+              <Text dimColor> — {en.source === 'AI' ? 'AI, saved' : en.source}</Text>
+            </Text>
+          ))}
+        </Box>
+      )
+    }
     // Fits under the word inside this block: open downward.
     if (height <= roomBelow) return card({ top: o.top + s.row + 1, left })
     // Otherwise open upward: an invisible box reaching down to the word's row,
@@ -377,14 +404,18 @@ export const register: Register = on => {
     const { Box, Text } = ui
     const cols = e.viewport?.columns ?? 100
     // Cards open upward here (below: 0), over the tool row drawn before them.
-    const drawn = drawLines(ui, lines, known, { avail: cols - 8, left: 4, top: 0, below: 0, cols, prefix: `u${e.props.tool_use_id}`.slice(0, 50) })
+    const inline = e.surface !== 'terminal'
+    const drawn = drawLines(ui, lines, known, { avail: cols - 8, left: 4, top: 0, below: 0, cols, prefix: `u${e.props.tool_use_id}`.slice(0, 50), inline })
     return (
       <Box flexDirection="column">
         {row}
         <Box flexDirection="row" paddingLeft={2}>
           <Text dimColor>ⓘ </Text>
-          <Box flexDirection="column">{drawn.rows}</Box>
-          {drawn.cards}
+          <Box flexDirection="column">
+            {drawn.rows}
+            {inline && drawn.cards}
+          </Box>
+          {!inline && drawn.cards}
         </Box>
       </Box>
     )
