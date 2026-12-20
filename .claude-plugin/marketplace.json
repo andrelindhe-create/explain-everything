@@ -1,0 +1,5 @@
+{
+  "name": "explain-everything",
+  "owner": { "name": "andrelindhe-create" },
+  "plugins": [{ "name": "explain-everything", "source": "./" }]
+}
